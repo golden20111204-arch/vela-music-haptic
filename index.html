@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#00D4AA">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="触觉音乐同步">
+    <title>触觉音乐同步 - 网页版</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/svg+xml" href="icon.svg">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #00D4AA;
+            --primary-dark: #00B894;
+            --primary-light: #E0FDF5;
+            --bg: #0A0A0A;
+            --surface: #121212;
+            --surface-variant: #1E1E1E;
+            --surface-container: #252525;
+            --on-surface: #FFFFFF;
+            --on-surface-variant: #B0B0B0;
+            --outline: #3A3A3A;
+            --error: #FF6B6B;
+            --success: #00D4AA;
+            --warning: #FFD93D;
+        }
+
+        @media (prefers-color-scheme: light) {
+            :root {
+                --bg: #F5F5F5;
+                --surface: #FFFFFF;
+                --surface-variant: #EEEEEE;
+                --surface-container: #E0E0E0;
+                --on-surface: #121212;
+                --on-surface-variant: #666666;
+                --outline: #CCCCCC;
+                --primary-light: #E0FDF5;
+            }
+        }
+
+        html, body {
+            height: 100%;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+            background: var(--bg);
+            color: var(--on-surface);
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+
+        #app {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* 顶部栏 */
+        .top-bar {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: var(--surface);
+            border-bottom: 1px solid var(--outline);
+            padding: env(safe-area-inset-top) 16px 12px;
+        }
+
+        .top-bar-content {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            max-width: 480px;
+            margin: 0 auto;
+        }
+
+        .app-title {
+            font-size: 20px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .app-title::before {
+            content: '';
+            width: 28px;
+            height: 28px;
+            background: var(--primary);
+            border-radius: 8px;
+            mask: url('icon.svg') center/contain no-repeat;
+            -webkit-mask: url('icon.svg') center/contain no-repeat;
+        }
+
+        .connection-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            color: var(--on-surface-variant);
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--outline);
+            transition: background 0.3s;
+        }
+
+        .status-dot.connected { background: var(--success); }
+        .status-dot.connecting { background: var(--warning); animation: pulse 1.5s infinite; }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* 主内容区 */
+        .main-content {
+            flex: 1;
+            padding: 16px;
+            padding-bottom: calc(16px + env(safe-area-inset-bottom));
+            max-width: 480px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        /* 卡片通用 */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--outline);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 16px;
+        }
+
+        .section-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .section-title svg { width: 20px; height: 20px; color: var(--primary); }
+
+        /* 设备扫描区域 */
+        .scan-section { display: none; }
+        .scan-section.visible { display: block; }
+
+        .scan-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 12px 20px;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 500;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s;
+            touch-action: manipulation;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: #000;
+        }
+        .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn-secondary {
+            background: var(--surface-variant);
+            color: var(--on-surface);
+            border: 1px solid var(--outline);
+        }
+        .btn-secondary:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn-lg { padding: 16px 24px; font-size: 16px; width: 100%; }
+
+        .btn svg { width: 20px; height: 20px; }
+
+        .device-list { max-height: 300px; overflow-y: auto; }
+
+        .device-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 12px;
+            border-radius: 12px;
+            background: var(--surface-variant);
+            margin-bottom: 8px;
+            cursor: pointer;
+            transition: background 0.2s;
+            border: 2px solid transparent;
+        }
+        .device-item:hover, .device-item:active { background: var(--surface-container); }
+        .device-item.selected { border-color: var(--primary); background: var(--primary-light); }
+
+        .device-info { display: flex; flex-direction: column; gap: 4px; }
+        .device-name { font-size: 15px; font-weight: 500; }
+        .device-meta { font-size: 12px; color: var(--on-surface-variant); }
+
+        .device-check { color: var(--primary); }
+
+        .empty-devices {
+            text-align: center;
+            padding: 32px 16px;
+            color: var(--on-surface-variant);
+        }
+        .empty-devices svg { width: 48px; height: 48px; margin-bottom: 12px; opacity: 0.5; }
+
+        /* 同步控制 */
+        .sync-section { display: none; }
+        .sync-section.visible { display: block; }
+
+        .sync-status {
+            text-align: center;
+            padding: 24px 0;
+        }
+
+        .sync-icon {
+            width: 64px;
+            height: 64px;
+            margin: 0 auto 16px;
+            border-radius: 50%;
+            background: var(--surface-variant);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--on-surface-variant);
+        }
+        .sync-icon.syncing { color: var(--primary); animation: spin 2s linear infinite; }
+        .sync-icon.success { color: var(--success); }
+        .sync-icon.error { color: var(--error); }
+
+        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+        .sync-title { font-size: 18px; font-weight: 600; margin-bottom: 8px; }
+        .sync-subtitle { font-size: 14px; color: var(--on-surface-variant); margin-bottom: 20px; }
+
+        .progress-container { display: none; }
+        .progress-container.visible { display: block; }
+
+        .progress-bar {
+            height: 8px;
+            background: var(--surface-variant);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 8px;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--primary-dark));
+            border-radius: 4px;
+            transition: width 0.3s ease;
+            width: 0%;
+        }
+        .progress-text { font-size: 13px; color: var(--on-surface-variant); text-align: right; }
+
+        .current-track {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            background: var(--surface-variant);
+            border-radius: 12px;
+            margin-bottom: 16px;
+        }
+        .track-cover { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; }
+        .track-info { flex: 1; min-width: 0; }
+        .track-name { font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .track-artist { font-size: 12px; color: var(--on-surface-variant); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        .sync-actions { display: flex; flex-direction: column; gap: 12px; }
+        .sync-actions .btn { width: 100%; }
+
+        /* 已同步曲目 */
+        .tracks-section { display: none; }
+        .tracks-section.visible { display: block; }
+
+        .tracks-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        .tracks-count { font-size: 13px; color: var(--on-surface-variant); }
+
+        .track-list { display: flex; flex-direction: column; gap: 8px; }
+
+        .track-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            background: var(--surface-variant);
+            border-radius: 12px;
+        }
+        .track-item img { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; }
+        .track-item .track-info { flex: 1; }
+        .track-item .track-name { font-size: 14px; font-weight: 500; }
+        .track-item .track-artist { font-size: 12px; color: var(--on-surface-variant); }
+
+        /* 配对指引 */
+        .guide-section { display: none; }
+        .guide-section.visible { display: block; }
+
+        .guide-steps { display: flex; flex-direction: column; gap: 16px; }
+
+        .guide-step {
+            display: flex;
+            gap: 16px;
+            padding: 16px;
+            background: var(--surface-variant);
+            border-radius: 12px;
+        }
+        .step-number {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+        .step-content { flex: 1; }
+        .step-title { font-size: 15px; font-weight: 500; margin-bottom: 4px; }
+        .step-desc { font-size: 13px; color: var(--on-surface-variant); }
+
+        /* Toast 提示 */
+        .toast-container {
+            position: fixed;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1000;
+            pointer-events: none;
+        }
+        .toast {
+            background: var(--surface-container);
+            color: var(--on-surface);
+            padding: 12px 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            border: 1px solid var(--outline);
+            margin-top: 8px;
+            opacity: 0;
+            transform: translateX(-50%) translateY(20px);
+            transition: all 0.3s;
+            pointer-events: auto;
+        }
+        .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+        .toast.error { border-color: var(--error); }
+        .toast.success { border-color: var(--success); }
+
+        /* 加载动画 */
+        .spinner {
+            width: 20px;
+            height: 20px;
+            border: 2px solid transparent;
+            border-top-color: currentColor;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        /* 响应式 */
+        @media (max-width: 360px) {
+            .main-content { padding: 12px; }
+            .card { padding: 16px; }
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <!-- 顶部栏 -->
+        <header class="top-bar">
+            <div class="top-bar-content">
+                <h1 class="app-title">触觉音乐同步</h1>
+                <div class="connection-status">
+                    <span class="status-dot" id="statusDot"></span>
+                    <span id="statusText">未连接</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- 主内容 -->
+        <main class="main-content">
+            <!-- 配对指引 -->
+            <section class="card guide-section visible" id="guideSection">
+                <h2 class="section-title">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"/>
+                        <path d="M12 6v6l4 2"/>
+                    </svg>
+                    快速开始
+                </h2>
+                <div class="guide-steps">
+                    <div class="guide-step">
+                        <div class="step-number">1</div>
+                        <div class="step-content">
+                            <div class="step-title">在手表安装快应用</div>
+                            <div class="step-desc">使用 AIoT-IDE 编译并安装"触觉音乐"快应用到小米手表 S4</div>
+                        </div>
+                    </div>
+                    <div class="guide-step">
+                        <div class="step-number">2</div>
+                        <div class="step-content">
+                            <div class="step-title">打开手表应用</div>
+                            <div class="step-desc">在手表上打开"触觉音乐"，进入"同步"页面，等待连接</div>
+                        </div>
+                    </div>
+                    <div class="guide-step">
+                        <div class="step-number">3</div>
+                        <div class="step-content">
+                            <div class="step-title">点击下方扫描按钮</div>
+                            <div class="step-desc">授权蓝牙权限后，选择你的手表设备进行配对连接</div>
+                        </div>
+                    </div>
+                    <div class="guide-step">
+                        <div class="step-number">4</div>
+                        <div class="step-content">
+                            <div class="step-title">开始同步音乐</div>
+                            <div class="step-desc">选择歌单同步到手表，享受马达震动带来的触觉音乐体验</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 设备扫描 -->
+            <section class="card scan-section" id="scanSection">
+                <div class="scan-header">
+                    <h2 class="section-title">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                        </svg>
+                        发现的设备
+                    </h2>
+                    <button class="btn btn-primary" id="scanBtn" onclick="toggleScan()">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                        </svg>
+                        <span id="scanBtnText">扫描手表</span>
+                    </button>
+                </div>
+
+                <div class="device-list" id="deviceList">
+                    <div class="empty-devices" id="emptyDevices">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                            <rect x="2" y="3" width="20" height="14" rx="2"/>
+                            <path d="M8 21h8M12 17v4"/>
+                        </svg>
+                        <p id="emptyText">点击"扫描手表"搜索附近的小米手表 S4</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 同步控制 -->
+            <section class="card sync-section" id="syncSection">
+                <div class="sync-status">
+                    <div class="sync-icon" id="syncIcon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="28" height="28">
+                            <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                        </svg>
+                    </div>
+                    <h3 class="sync-title" id="syncTitle">准备同步</h3>
+                    <p class="sync-subtitle" id="syncSubtitle">连接手表后点击开始同步音乐</p>
+
+                    <div class="progress-container" id="progressContainer">
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="progressFill"></div>
+                        </div>
+                        <div class="progress-text" id="progressText">0%</div>
+                    </div>
+
+                    <div class="current-track" id="currentTrack" style="display: none;">
+                        <img class="track-cover" id="trackCover" src="" alt="">
+                        <div class="track-info">
+                            <div class="track-name" id="trackName"></div>
+                            <div class="track-artist" id="trackArtist"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="sync-actions">
+                    <button class="btn btn-primary btn-lg" id="syncBtn" onclick="startSync()" disabled>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+                            <path d="M23 4v6h-6"/>
+                            <path d="M1 20v-6h6"/>
+                            <path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/>
+                        </svg>
+                        <span>开始同步音乐</span>
+                    </button>
+                    <button class="btn btn-secondary" id="refreshBtn" onclick="requestTrackList()" disabled>
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+                            <path d="M23 4v6h-6"/>
+                            <path d="M1 20v-6h6"/>
+                            <path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/>
+                        </svg>
+                        <span>刷新曲目列表</span>
+                    </button>
+                    <button class="btn btn-secondary" id="disconnectBtn" onclick="disconnect()" style="display: none;">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="20" height="20">
+                            <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                        </svg>
+                        <span>断开连接</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- 已同步曲目预览 -->
+            <section class="card tracks-section" id="tracksSection">
+                <div class="tracks-header">
+                    <h2 class="section-title">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M9 18V5l12-2v13"/>
+                            <circle cx="6" cy="18" r="3"/>
+                            <circle cx="18" cy="16" r="3"/>
+                        </svg>
+                        已同步曲目
+                    </h2>
+                    <span class="tracks-count" id="tracksCount">0 首</span>
+                </div>
+                <div class="track-list" id="trackList"></div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Toast 容器 -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script type="module" src="app.js"></script>
+</body>
+</html>

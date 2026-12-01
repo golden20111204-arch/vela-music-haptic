@@ -1,0 +1,929 @@
+<template>
+  <div class="container">
+    <!-- 顶部返回按钮 -->
+    <div class="top-bar">
+      <div class="back-btn" onclick="goBack">
+        <image src="assets/back.png" />
+      </div>
+      <text class="page-title">正在播放</text>
+      <div class="haptic-toggle" onclick="toggleHaptic">
+        <image src="{{hapticEnabled ? 'assets/haptic-on.png' : 'assets/haptic-off.png'}}" class="haptic-icon" />
+        <text class="haptic-label">{{hapticEnabled ? '触觉开' : '触觉关'}}</text>
+      </div>
+    </div>
+
+    <!-- 专辑封面区域 -->
+    <div class="cover-section">
+      <image class="album-cover" src="{{currentTrack?.cover || 'assets/default-cover.png'}}" />
+      <div class="vinyl-overlay" if="{{isPlaying}}">
+        <div class="vinyl-record">
+          <div class="vinyl-hole"></div>
+          <div class="vinyl-grooves"></div>
+        </div>
+        <div class="tonearm playing"></div>
+      </div>
+      <div class="vinyl-overlay" if="{{!isPlaying}}">
+        <div class="vinyl-record">
+          <div class="vinyl-hole"></div>
+          <div class="vinyl-grooves"></div>
+        </div>
+        <div class="tonearm"></div>
+      </div>
+    </div>
+
+    <!-- 曲目信息 -->
+    <div class="track-info">
+      <text class="track-title">{{currentTrack?.title || '未知曲目'}}</text>
+      <text class="track-artist">{{currentTrack?.artist || '未知艺术家'}}</text>
+      <div class="track-meta" if="{{currentTrack}}">
+        <text class="meta-item">{{formatTime(currentTrack.duration)}}</text>
+        <text class="meta-divider">•</text>
+        <text class="meta-item">{{currentTrack.bpm || '?'} BPM</text>
+      </div>
+    </div>
+
+    <!-- 进度条 -->
+    <div class="progress-section">
+      <div class="progress-bar" onclick="seekTo">
+        <div class="progress-fill" style="width: {{progress}}%"></div>
+        <div class="progress-handle" style="left: {{progress}}%"></div>
+      </div>
+      <div class="time-labels">
+        <text>{{formatTime(currentTime)}}</text>
+        <text>{{formatTime(duration)}}</text>
+      </div>
+    </div>
+
+    <!-- 触觉模式选择 -->
+    <div class="haptic-mode-section" if="{{hapticEnabled}}">
+      <text class="section-title">触觉模式</text>
+      <div class="mode-tabs">
+        <div class="mode-tab {{hapticMode === 'rhythm' ? 'active' : ''}}" onclick="setHapticMode('rhythm')">
+          <image src="assets/mode-rhythm.png" />
+          <text>节奏跟随</text>
+        </div>
+        <div class="mode-tab {{hapticMode === 'beat' ? 'active' : ''}}" onclick="setHapticMode('beat')">
+          <image src="assets/mode-beat.png" />
+          <text>重音强调</text>
+        </div>
+        <div class="mode-tab {{hapticMode === 'melody' ? 'active' : ''}}" onclick="setHapticMode('melody')">
+          <image src="assets/mode-melody.png" />
+          <text>旋律轮廓</text>
+        </div>
+      </div>
+      <div class="intensity-slider">
+        <text class="slider-label">振动强度</text>
+        <div class="slider-track" onclick="setIntensity">
+          <div class="slider-fill" style="width: {{hapticIntensity}}%"></div>
+          <div class="slider-thumb" style="left: {{hapticIntensity}}%"></div>
+        </div>
+        <text class="slider-value">{{hapticIntensity}}%</text>
+      </div>
+    </div>
+
+    <!-- 底部播放控制 -->
+    <div class="controls-section">
+      <div class="control-row">
+        <div class="control-btn" onclick="toggleShuffle">
+          <image src="{{shuffleMode ? 'assets/shuffle-active.png' : 'assets/shuffle.png'}}" />
+        </div>
+        <div class="control-btn" onclick="prevTrack">
+          <image src="assets/prev.png" />
+        </div>
+        <div class="control-btn main-play" onclick="togglePlay">
+          <image src="{{isPlaying ? 'assets/pause-large.png' : 'assets/play-large.png'}}" />
+        </div>
+        <div class="control-btn" onclick="nextTrack">
+          <image src="assets/next.png" />
+        </div>
+        <div class="control-btn" onclick="toggleRepeat">
+          <image src="{{repeatMode === 1 ? 'assets/repeat-one.png' : (repeatMode ? 'assets/repeat-active.png' : 'assets/repeat.png')}}" />
+        </div>
+      </div>
+    </div>
+
+    <!-- 触觉可视化波形 -->
+    <div class="haptic-visualizer" if="{{hapticEnabled && isPlaying}">
+      <canvas class="visualizer-canvas" ref="visualizer"></canvas>
+    </div>
+  </div>
+</template>
+
+<style>
+  .container {
+    width: 100%;
+    height: 100%;
+    background-color: #000000;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .top-bar {
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .back-btn {
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 18px;
+    background: #1a1a1a;
+  }
+
+  .back-btn image {
+    width: 20px;
+    height: 20px;
+  }
+
+  .page-title {
+    font-size: 20px;
+    font-weight: 600;
+    color: #ffffff;
+  }
+
+  .haptic-toggle {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    background: {{hapticEnabled ? 'rgba(0, 212, 170, 0.15)' : '#1a1a1a'}};
+    border-radius: 16px;
+    border: {{hapticEnabled ? '1px solid #00d4aa' : '1px solid #2a2a2a'}};
+  }
+
+  .haptic-icon {
+    width: 18px;
+    height: 18px;
+  }
+
+  .haptic-label {
+    font-size: 12px;
+    color: {{hapticEnabled ? '#00d4aa' : '#888888'}};
+  }
+
+  .cover-section {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    position: relative;
+  }
+
+  .album-cover {
+    width: 200px;
+    height: 200px;
+    border-radius: 16px;
+    object-fit: cover;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+    border: 2px solid #2a2a2a;
+  }
+
+  .vinyl-overlay {
+    position: absolute;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 200px;
+    height: 200px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+
+  .vinyl-record {
+    width: 180px;
+    height: 180px;
+    border-radius: 50%;
+    background: radial-gradient(circle at center, #1a1a1a 0%, #0d0d0d 60%, #000000 100%);
+    border: 3px solid #333333;
+    position: relative;
+    animation: vinylSpin 3s linear infinite;
+    animation-play-state: {{isPlaying ? 'running' : 'paused'}};
+  }
+
+  @keyframes vinylSpin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  .vinyl-hole {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #000000;
+    border: 2px solid #222222;
+  }
+
+  .vinyl-grooves {
+    position: absolute;
+    inset: 12px;
+    border-radius: 50%;
+    background: repeating-conic-gradient(
+      #222222 0deg,
+      #222222 0.5deg,
+      #1a1a1a 0.5deg,
+      #1a1a1a 1deg
+    );
+    mask-image: radial-gradient(circle, transparent 8px, black 10px);
+  }
+
+  .tonearm {
+    position: absolute;
+    top: -10px;
+    right: -30px;
+    width: 60px;
+    height: 4px;
+    background: linear-gradient(90deg, #333333, #555555);
+    border-radius: 2px;
+    transform-origin: right center;
+    transform: rotate({{isPlaying ? '-25deg' : '30deg'}});
+    transition: transform 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  }
+
+  .tonearm::before {
+    content: '';
+    position: absolute;
+    right: -6px;
+    top: -4px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #444444;
+    border: 1px solid #555555;
+  }
+
+  .track-info {
+    padding: 20px 16px 12px;
+    text-align: center;
+  }
+
+  .track-title {
+    font-size: 24px;
+    font-weight: 600;
+    color: #ffffff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: block;
+  }
+
+  .track-artist {
+    font-size: 16px;
+    color: #888888;
+    margin-top: 4px;
+    display: block;
+  }
+
+  .track-meta {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .meta-item {
+    font-size: 12px;
+    color: #666666;
+  }
+
+  .meta-divider {
+    color: #444444;
+  }
+
+  .progress-section {
+    padding: 0 20px 16px;
+  }
+
+  .progress-bar {
+    height: 6px;
+    background: #222222;
+    border-radius: 3px;
+    position: relative;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #00d4aa, #00f5c4);
+    border-radius: 3px;
+    transition: width 0.1s linear;
+  }
+
+  .progress-handle {
+    position: absolute;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #00d4aa;
+    box-shadow: 0 0 8px #00d4aa;
+    opacity: {{isPlaying ? 1 : 0}};
+    transition: opacity 0.2s;
+  }
+
+  .time-labels {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 6px;
+    font-size: 12px;
+    color: #666666;
+  }
+
+  .haptic-mode-section {
+    padding: 0 16px 16px;
+    border-top: 1px solid #1a1a1a;
+  }
+
+  .section-title {
+    font-size: 14px;
+    font-weight: 500;
+    color: #aaaaaa;
+    margin-bottom: 12px;
+  }
+
+  .mode-tabs {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .mode-tab {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 8px;
+    background: #111111;
+    border-radius: 12px;
+    border: 1px solid {{hapticMode === 'rhythm' ? '#00d4aa' : (hapticMode === 'beat' ? '#00d4aa' : (hapticMode === 'melody' ? '#00d4aa' : '#222222'))}};
+  }
+
+  .mode-tab.active {
+    background: rgba(0, 212, 170, 0.15);
+    border-color: #00d4aa;
+  }
+
+  .mode-tab image {
+    width: 24px;
+    height: 24px;
+  }
+
+  .mode-tab text {
+    font-size: 11px;
+    color: {{hapticMode === 'rhythm' ? '#00d4aa' : (hapticMode === 'beat' ? '#00d4aa' : (hapticMode === 'melody' ? '#00d4aa' : '#666666'))}};
+  }
+
+  .intensity-slider {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .slider-label {
+    font-size: 12px;
+    color: #888888;
+    width: 60px;
+  }
+
+  .slider-track {
+    flex: 1;
+    height: 6px;
+    background: #222222;
+    border-radius: 3px;
+    position: relative;
+  }
+
+  .slider-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #00d4aa, #00f5c4);
+    border-radius: 3px;
+  }
+
+  .slider-thumb {
+    position: absolute;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: #ffffff;
+    border: 2px solid #00d4aa;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  }
+
+  .slider-value {
+    font-size: 12px;
+    color: #00d4aa;
+    width: 40px;
+    text-align: right;
+  }
+
+  .controls-section {
+    padding: 16px 20px 24px;
+  }
+
+  .control-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .control-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .control-btn image {
+    width: 28px;
+    height: 28px;
+  }
+
+  .main-play {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #00d4aa, #00f5c4);
+    box-shadow: 0 4px 20px rgba(0, 212, 170, 0.4);
+  }
+
+  .main-play image {
+    width: 32px;
+    height: 32px;
+  }
+
+  .haptic-visualizer {
+    height: 60px;
+    margin: 0 16px 16px;
+    border-radius: 12px;
+    background: #0a0a0a;
+    border: 1px solid #1a1a1a;
+    overflow: hidden;
+  }
+
+  .visualizer-canvas {
+    width: 100%;
+    height: 100%;
+  }
+</style>
+
+<script>
+  import vibrator from '@system.vibrator'
+  import audio from '@system.audio'
+  import storage from '@system.storage'
+  import router from '@system.router'
+
+  export default {
+    data() {
+      return {
+        currentTrack: null,
+        isPlaying: false,
+        hapticEnabled: true,
+        hapticMode: 'rhythm',
+        hapticIntensity: 70,
+        shuffleMode: false,
+        repeatMode: 0, // 0: 无, 1: 单曲, 2: 列表
+        currentTime: 0,
+        duration: 0,
+        progress: 0,
+        vibrateTaskId: null,
+        progressTimer: null,
+        visualizerTimer: null
+      }
+    },
+
+    onInit() {
+      this.loadSettings()
+      this.loadCurrentTrack()
+      this.setupAudioEvents()
+      this.startProgressTimer()
+    },
+
+    onShow() {
+      this.syncWithMainPage()
+    },
+
+    onDestroy() {
+      this.stopProgressTimer()
+      this.stopVisualizer()
+      this.stopHaptic()
+    },
+
+    loadSettings() {
+      storage.get({
+        key: 'music_haptic_settings',
+        success: (data) => {
+          if (data && data.value) {
+            const settings = JSON.parse(data.value)
+            this.hapticEnabled = settings.hapticEnabled !== false
+            this.hapticMode = settings.hapticMode || 'rhythm'
+            this.hapticIntensity = settings.hapticIntensity || 70
+            this.shuffleMode = settings.shuffleMode || false
+            this.repeatMode = settings.repeatMode || 0
+          }
+        }
+      })
+    },
+
+    saveSettings() {
+      storage.set({
+        key: 'music_haptic_settings',
+        value: JSON.stringify({
+          hapticEnabled: this.hapticEnabled,
+          hapticMode: this.hapticMode,
+          hapticIntensity: this.hapticIntensity,
+          shuffleMode: this.shuffleMode,
+          repeatMode: this.repeatMode
+        })
+      })
+    },
+
+    loadCurrentTrack() {
+      storage.get({
+        key: 'last_track',
+        success: (data) => {
+          if (data && data.value) {
+            this.currentTrack = JSON.parse(data.value)
+            if (this.currentTrack.src) {
+              audio.src = this.currentTrack.src
+            }
+          }
+        }
+      })
+
+      // 同步播放状态
+      storage.get({
+        key: 'playback_state',
+        success: (data) => {
+          if (data && data.value) {
+            const state = JSON.parse(data.value)
+            this.isPlaying = state.isPlaying || false
+            this.currentTime = state.currentTime || 0
+            audio.currentTime = this.currentTime
+            if (this.isPlaying) {
+              audio.play()
+            }
+            this.updateProgress()
+          }
+        }
+      })
+    },
+
+    syncWithMainPage() {
+      // 从主页面同步最新状态
+      this.loadCurrentTrack()
+    },
+
+    setupAudioEvents() {
+      audio.onplay = () => {
+        this.isPlaying = true
+        if (this.hapticEnabled) {
+          this.startHapticFromAudio()
+        }
+        this.startVisualizer()
+        this.savePlaybackState()
+      }
+
+      audio.onpause = () => {
+        this.isPlaying = false
+        this.stopHaptic()
+        this.stopVisualizer()
+        this.savePlaybackState()
+      }
+
+      audio.onstop = () => {
+        this.isPlaying = false
+        this.stopHaptic()
+        this.stopVisualizer()
+        this.savePlaybackState()
+      }
+
+      audio.onended = () => {
+        this.handleTrackEnd()
+      }
+
+      audio.onerror = (err) => {
+        console.error('Audio error:', err)
+        this.isPlaying = false
+        this.stopHaptic()
+        this.stopVisualizer()
+      }
+    },
+
+    startProgressTimer() {
+      this.progressTimer = setInterval(() => {
+        this.updateProgress()
+      }, 500)
+    },
+
+    stopProgressTimer() {
+      if (this.progressTimer) {
+        clearInterval(this.progressTimer)
+        this.progressTimer = null
+      }
+    },
+
+    updateProgress() {
+      if (audio.duration) {
+        this.duration = audio.duration
+        this.currentTime = audio.currentTime || 0
+        this.progress = (this.currentTime / this.duration) * 100
+      }
+    },
+
+    formatTime(seconds) {
+      if (!seconds || isNaN(seconds)) return '0:00'
+      const mins = Math.floor(seconds / 60)
+      const secs = Math.floor(seconds % 60)
+      return `${mins}:${secs.toString().padStart(2, '0')}`
+    },
+
+    // 触觉振动核心逻辑
+    startHapticFromAudio() {
+      if (!this.hapticEnabled || !this.currentTrack) return
+
+      const pattern = this.generateHapticPattern()
+      if (pattern) {
+        this.playHapticPattern(pattern)
+      }
+    },
+
+    generateHapticPattern() {
+      const bpm = this.currentTrack.bpm || 120
+      const beatInterval = 60000 / bpm
+      const intensityFactor = this.hapticIntensity / 100
+
+      // 根据强度调整振动时长
+      const baseDuration = Math.round(40 * intensityFactor + 20)
+
+      switch (this.hapticMode) {
+        case 'rhythm':
+          // 每拍一次振动
+          return {
+            duration: baseDuration,
+            interval: beatInterval,
+            count: 999
+          }
+
+        case 'beat':
+          // 强拍(1,3)长振动，弱拍(2,4)短振动
+          // 使用两个交替的任务模拟
+          return {
+            duration: Math.round(baseDuration * 1.5),
+            interval: beatInterval * 2,
+            count: 999
+          }
+
+        case 'melody':
+          // 模拟旋律轮廓：振动时长变化
+          return {
+            duration: Math.round(baseDuration * 0.8),
+            interval: beatInterval * 1.5,
+            count: 999
+          }
+
+        default:
+          return null
+      }
+    },
+
+    playHapticPattern(pattern) {
+      this.stopHaptic()
+
+      vibrator.start({
+        duration: pattern.duration,
+        interval: pattern.interval,
+        count: pattern.count,
+        success: (data) => {
+          this.vibrateTaskId = data.id
+        },
+        fail: (err, code) => {
+          console.error('Haptic failed:', code)
+          this.fallbackHaptic()
+        }
+      })
+    },
+
+    fallbackHaptic() {
+      try {
+        vibrator.vibrate({ mode: 'short' })
+      } catch (e) {}
+    },
+
+    stopHaptic() {
+      if (this.vibrateTaskId) {
+        vibrator.stop(this.vibrateTaskId)
+        this.vibrateTaskId = null
+      }
+    },
+
+    // 可视化波形
+    startVisualizer() {
+      this.stopVisualizer()
+      const canvas = this.$refs.visualizer
+      if (!canvas) return
+
+      const ctx = canvas.getContext('2d')
+      const width = canvas.width = 300
+      const height = canvas.height = 60
+
+      let phase = 0
+
+      this.visualizerTimer = setInterval(() => {
+        if (!this.isPlaying || !this.hapticEnabled) return
+
+        ctx.clearRect(0, 0, width, height)
+
+        // 绘制基于BPM的波形
+        const bpm = this.currentTrack?.bpm || 120
+        const freq = bpm / 60 // Hz
+
+        ctx.strokeStyle = '#00d4aa'
+        ctx.lineWidth = 2
+        ctx.beginPath()
+
+        for (let x = 0; x < width; x += 2) {
+          const t = (x / width) * Math.PI * 4 + phase
+          // 合成多个正弦波模拟复杂波形
+          let y = Math.sin(t * freq * 0.5) * 0.5
+          y += Math.sin(t * freq * 1.5) * 0.3
+          y += Math.sin(t * freq * 3) * 0.2
+          y = (y + 1) * 0.5 * height * 0.8
+
+          if (x === 0) ctx.moveTo(x, height / 2 - y)
+          else ctx.lineTo(x, height / 2 - y)
+        }
+
+        ctx.stroke()
+
+        // 镜像底部
+        ctx.beginPath()
+        for (let x = 0; x < width; x += 2) {
+          const t = (x / width) * Math.PI * 4 + phase
+          let y = Math.sin(t * freq * 0.5) * 0.5
+          y += Math.sin(t * freq * 1.5) * 0.3
+          y += Math.sin(t * freq * 3) * 0.2
+          y = (y + 1) * 0.5 * height * 0.8
+
+          if (x === 0) ctx.moveTo(x, height / 2 + y)
+          else ctx.lineTo(x, height / 2 + y)
+        }
+        ctx.stroke()
+
+        phase += 0.05
+      }, 50)
+    },
+
+    stopVisualizer() {
+      if (this.visualizerTimer) {
+        clearInterval(this.visualizerTimer)
+        this.visualizerTimer = null
+      }
+    },
+
+    // 播放控制
+    togglePlay() {
+      if (this.isPlaying) {
+        audio.pause()
+      } else {
+        if (this.currentTrack && this.currentTrack.src) {
+          audio.src = this.currentTrack.src
+        }
+        audio.play()
+      }
+    },
+
+    prevTrack() {
+      this.loadAdjacentTrack(-1)
+    },
+
+    nextTrack() {
+      this.loadAdjacentTrack(1)
+    },
+
+    loadAdjacentTrack(direction) {
+      storage.get({
+        key: 'track_list',
+        success: (data) => {
+          if (data && data.value) {
+            const tracks = JSON.parse(data.value)
+            const currentIndex = tracks.findIndex(t => t.id === this.currentTrack?.id)
+            if (currentIndex >= 0) {
+              let newIndex
+              if (this.shuffleMode) {
+                newIndex = Math.floor(Math.random() * tracks.length)
+              } else {
+                newIndex = currentIndex + direction
+                if (newIndex < 0) newIndex = tracks.length - 1
+                if (newIndex >= tracks.length) newIndex = 0
+              }
+              this.currentTrack = tracks[newIndex]
+              audio.src = this.currentTrack.src
+              storage.set({
+                key: 'last_track',
+                value: JSON.stringify(this.currentTrack)
+              })
+              audio.play()
+            }
+          }
+        }
+      })
+    },
+
+    handleTrackEnd() {
+      if (this.repeatMode === 1) {
+        // 单曲循环
+        audio.currentTime = 0
+        audio.play()
+      } else {
+        this.nextTrack()
+      }
+    },
+
+    seekTo(event) {
+      // 点击进度条跳转
+      // 实际实现需要计算点击位置占比
+      const percent = event.detail?.x / event.target?.offsetWidth || 0.5
+      audio.currentTime = this.duration * percent
+    },
+
+    setHapticMode(mode) {
+      this.hapticMode = mode
+      this.saveSettings()
+
+      if (this.isPlaying && this.hapticEnabled) {
+        this.startHapticFromAudio()
+      }
+
+      vibrator.vibrate({ mode: 'short' })
+    },
+
+    setIntensity(event) {
+      // 点击滑块设置强度
+      const percent = event.detail?.x / event.target?.offsetWidth || 0.5
+      this.hapticIntensity = Math.round(percent * 100)
+      this.saveSettings()
+
+      if (this.isPlaying && this.hapticEnabled) {
+        this.startHapticFromAudio()
+      }
+    },
+
+    toggleHaptic() {
+      this.hapticEnabled = !this.hapticEnabled
+      this.saveSettings()
+
+      if (this.hapticEnabled && this.isPlaying) {
+        this.startHapticFromAudio()
+      } else {
+        this.stopHaptic()
+        this.stopVisualizer()
+      }
+
+      vibrator.vibrate({ mode: 'short' })
+    },
+
+    toggleShuffle() {
+      this.shuffleMode = !this.shuffleMode
+      this.saveSettings()
+      vibrator.vibrate({ mode: 'short' })
+    },
+
+    toggleRepeat() {
+      this.repeatMode = (this.repeatMode + 1) % 3
+      this.saveSettings()
+      vibrator.vibrate({ mode: 'short' })
+    },
+
+    savePlaybackState() {
+      storage.set({
+        key: 'playback_state',
+        value: JSON.stringify({
+          isPlaying: this.isPlaying,
+          currentTime: this.currentTime,
+          trackId: this.currentTrack?.id
+        })
+      })
+    },
+
+    goBack() {
+      router.back()
+    }
+  }
+</script>

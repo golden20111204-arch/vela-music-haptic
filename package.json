@@ -1,0 +1,37 @@
+{
+  "name": "music-haptic",
+  "version": "1.0.0",
+  "description": "小米手表 S4 触觉音乐快应用 - 通过马达震动播放音乐",
+  "main": "index.js",
+  "scripts": {
+    "dev": "aiot build --watch",
+    "build": "aiot build",
+    "release": "aiot release",
+    "clean": "rm -rf dist build",
+    "lint": "eslint src --ext .js,.ux",
+    "preview": "aiot preview"
+  },
+  "keywords": [
+    "xiaomi",
+    "vela",
+    "quickapp",
+    "watch",
+    "music",
+    "haptic",
+    "wearable"
+  ],
+  "author": "Haptic Music Team",
+  "license": "MIT",
+  "devDependencies": {
+    "aiot-toolkit": "^1.0.0",
+    "eslint": "^8.50.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "browserslist": [
+    "last 2 versions",
+    "not dead",
+    "not ie 11"
+  ]
+}

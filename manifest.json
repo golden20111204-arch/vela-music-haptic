@@ -1,0 +1,45 @@
+{
+  "name": "music-haptic",
+  "versionName": "1.0.0",
+  "versionCode": 1,
+  "minPlatformVersion": 1000,
+  "icon": "assets/icon.png",
+  "features": [
+    { "name": "system.vibrator" },
+    { "name": "system.audio" },
+    { "name": "system.interconnect" },
+    { "name": "system.storage" },
+    { "name": "system.device" },
+    { "name": "system.router" }
+  ],
+  "permissions": {
+    "interconnect": {
+      "description": "与手机端同步音乐数据和播放状态"
+    }
+  },
+  "config": {
+    "designWidth": 233,
+    "logLevel": "debug"
+  },
+  "router": {
+    "entry": "pages/index",
+    "pages": {
+      "pages/index": {
+        "component": "index"
+      },
+      "pages/player": {
+        "component": "player"
+      },
+      "pages/settings": {
+        "component": "settings"
+      },
+      "pages/sync": {
+        "component": "sync"
+      }
+    }
+  },
+  "display": {
+    "titleBarText": "触觉音乐",
+    "backgroundColor": "#000000"
+  }
+}

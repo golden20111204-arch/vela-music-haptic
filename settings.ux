@@ -1,0 +1,568 @@
+<template>
+  <div class="container">
+    <div class="top-bar">
+      <div class="back-btn" onclick="goBack">
+        <image src="assets/back.png" />
+      </div>
+      <text class="page-title">设置</text>
+    </div>
+
+    <div class="content" style="flex: 1; overflow: auto;">
+      <!-- 触觉设置 -->
+      <div class="settings-section">
+        <text class="section-title">触觉反馈</text>
+
+        <div class="setting-item">
+          <div class="setting-info">
+            <text class="setting-name">启用触觉音乐</text>
+            <text class="setting-desc">播放音乐时通过马达震动呈现节奏</text>
+          </div>
+          <switch class="setting-switch" checked="{{hapticEnabled}}" onchange="toggleHapticEnabled" />
+        </div>
+
+        <div class="setting-item" if="{{hapticEnabled}}">
+          <div class="setting-info">
+            <text class="setting-name">默认触觉模式</text>
+            <text class="setting-desc">选择振动跟随音乐的方式</text>
+          </div>
+          <div class="setting-value">
+            <text class="value-text">{{hapticModeText}}</text>
+            <image src="assets/arrow-right.png" class="arrow-icon" />
+          </div>
+        </div>
+
+        <div class="setting-item" if="{{hapticEnabled}}">
+          <div class="setting-info">
+            <text class="setting-name">默认振动强度</text>
+            <text class="setting-desc">调整马达震动的力度</text>
+          </div>
+          <div class="setting-value">
+            <text class="value-text">{{hapticIntensity}}%</text>
+            <image src="assets/arrow-right.png" class="arrow-icon" />
+          </div>
+        </div>
+
+        <div class="setting-item" if="{{hapticEnabled}}">
+          <div class="setting-info">
+            <text class="setting-name">系统按键震动</text>
+            <text class="setting-desc">操作按钮、切换开关时的反馈</text>
+          </div>
+          <switch class="setting-switch" checked="{{systemHaptic}}" onchange="toggleSystemHaptic" />
+        </div>
+      </div>
+
+      <!-- 播放设置 -->
+      <div class="settings-section">
+        <text class="section-title">播放设置</text>
+
+        <div class="setting-item">
+          <div class="setting-info">
+            <text class="setting-name">音频输出</text>
+            <text class="setting-desc">选择播放声音的设备</text>
+          </div>
+          <div class="setting-value">
+            <text class="value-text">{{audioOutputText}}</text>
+            <image src="assets/arrow-right.png" class="arrow-icon" />
+          </div>
+        </div>
+
+        <div class="setting-item">
+          <div class="setting-info">
+            <text class="setting-name">音量同步</text>
+            <text class="setting-desc">与手机音量保持同步</text>
+          </div>
+          <switch class="setting-switch" checked="{{volumeSync}}" onchange="toggleVolumeSync" />
+        </div>
+
+        <div class="setting-item">
+          <div class="setting-info">
+            <text class="setting-name">后台播放</text>
+            <text class="setting-desc">退出应用后继续播放音乐</text>
+          </div>
+          <switch class="setting-switch" checked="{{backgroundPlay}}" onchange="toggleBackgroundPlay" />
+        </div>
+
+        <div class="setting-item">
+          <div class="setting-info">
+            <text class="setting-name">自动播放下一首</text>
+            <text class="setting-desc">曲目结束后自动播放列表下一首</text>
+          </div>
+          <switch class="setting-switch" checked="{{autoNext}}" onchange="toggleAutoNext" />
+        </div>
+      </div>
+
+      <!-- 显示设置 -->
+      <div class="settings-section">
+        <text class="section-title">显示设置</text>
+
+        <div class="setting-item">
+          <div class="setting-info">
+            <text class="setting-name">常亮屏幕</text>
+            <text class="setting-desc">播放时保持屏幕常亮（耗电）</text>
+          </div>
+          <switch class="setting-switch" checked="{{keepScreenOn}}" onchange="toggleKeepScreenOn" />
+        </div>
+
+        <div class="setting-item">
+          <div class="setting-info">
+            <text class="setting-name">显示波形可视化</text>
+            <text class="setting-desc">播放器页面显示触觉波形动画</text>
+          </div>
+          <switch class="setting-switch" checked="{{showVisualizer}}" onchange="toggleVisualizer" />
+        </div>
+
+        <div class="setting-item">
+          <div class="setting-info">
+            <text class="setting-name">主题模式</text>
+            <text class="setting-desc">选择应用色彩主题</text>
+          </div>
+          <div class="setting-value">
+            <text class="value-text">{{themeText}}</text>
+            <image src="assets/arrow-right.png" class="arrow-icon" />
+          </div>
+        </div>
+      </div>
+
+      <!-- 数据管理 -->
+      <div class="settings-section">
+        <text class="section-title">数据管理</text>
+
+        <div class="setting-item danger" onclick="clearCache">
+          <div class="setting-info">
+            <text class="setting-name">清除缓存</text>
+            <text class="setting-desc">删除临时文件，释放存储空间</text>
+          </div>
+          <image src="assets/arrow-right.png" class="arrow-icon" />
+        </div>
+
+        <div class="setting-item danger" onclick="resetSettings">
+          <div class="setting-info">
+            <text class="setting-name">恢复默认设置</text>
+            <text class="setting-desc">将所有设置重置为出厂默认值</text>
+          </div>
+          <image src="assets/arrow-right.png" class="arrow-icon" />
+        </div>
+
+        <div class="setting-item danger" onclick="clearAllData">
+          <div class="setting-info">
+            <text class="setting-name">清除所有数据</text>
+            <text class="setting-desc">删除同步的音乐、设置和播放记录</text>
+          </div>
+          <image src="assets/arrow-right.png" class="arrow-icon" />
+        </div>
+      </div>
+
+      <!-- 关于 -->
+      <div class="settings-section">
+        <text class="section-title">关于</text>
+
+        <div class="setting-item">
+          <div class="setting-info">
+            <text class="setting-name">版本号</text>
+            <text class="setting-desc">当前应用版本</text>
+          </div>
+          <div class="setting-value">
+            <text class="value-text">1.0.0</text>
+          </div>
+        </div>
+
+        <div class="setting-item" onclick="openAbout">
+          <div class="setting-info">
+            <text class="setting-name">开源协议</text>
+            <text class="setting-desc">查看MIT开源许可证</text>
+          </div>
+          <image src="assets/arrow-right.png" class="arrow-icon" />
+        </div>
+
+        <div class="setting-item" onclick="openFeedback">
+          <div class="setting-info">
+            <text class="setting-name">意见反馈</text>
+            <text class="setting-desc">提交问题或建议</text>
+          </div>
+          <image src="assets/arrow-right.png" class="arrow-icon" />
+        </div>
+
+        <div class="setting-item" onclick="openDocs">
+          <div class="setting-info">
+            <text class="setting-name">开发文档</text>
+            <text class="setting-desc">查看Vela快应用开发指南</text>
+          </div>
+          <image src="assets/arrow-right.png" class="arrow-icon" />
+        </div>
+      </div>
+
+      <div class="app-info">
+        <text class="app-name">触觉音乐</text>
+        <text class="app-version">Version 1.0.0</text>
+        <text class="app-copyright">基于 Xiaomi Vela OS 开发</text>
+      </div>
+    </div>
+  </div>
+</template>
+
+<style>
+  .container {
+    width: 100%;
+    height: 100%;
+    background-color: #000000;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .top-bar {
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+  }
+
+  .back-btn {
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 18px;
+    background: #1a1a1a;
+  }
+
+  .back-btn image {
+    width: 20px;
+    height: 20px;
+  }
+
+  .page-title {
+    font-size: 20px;
+    font-weight: 600;
+    color: #ffffff;
+    margin-left: 12px;
+  }
+
+  .content {
+    flex: 1;
+    padding: 0 16px 20px;
+  }
+
+  .settings-section {
+    margin-bottom: 20px;
+  }
+
+  .section-title {
+    font-size: 14px;
+    font-weight: 500
+    color: #aaaaaa;
+    margin-bottom: 12px;
+    display: block;
+  }
+
+  .setting-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px;
+    background: #111111;
+    border-radius: 12px;
+    border: 1px solid #222222;
+    margin-bottom: 10px;
+  }
+
+  .setting-item:last-child {
+    margin-bottom: 0;
+  }
+
+  .setting-item.danger {
+    border-color: #3a2a2a;
+  }
+
+  .setting-item.danger .setting-name {
+    color: #ff6b6b;
+  }
+
+  .setting-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .setting-name {
+    font-size: 16px;
+    color: #ffffff;
+    display: block;
+  }
+
+  .setting-desc {
+    font-size: 12px;
+    color: #666666;
+    margin-top: 2px;
+    display: block;
+  }
+
+  .setting-value {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .value-text {
+    font-size: 14px;
+    color: #00d4aa;
+  }
+
+  .arrow-icon {
+    width: 16px;
+    height: 16px;
+    opacity: 0.5;
+  }
+
+  .setting-switch {
+    width: 44px;
+    height: 26px;
+    border-radius: 13px;
+    background: #333333;
+    position: relative;
+  }
+
+  .setting-switch[checked="true"] {
+    background: linear-gradient(135deg, #00d4aa, #00f5c4);
+  }
+
+  .setting-switch::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+    transition: transform 0.2s;
+  }
+
+  .setting-switch[checked="true"]::after {
+    transform: translateX(18px);
+  }
+
+  .app-info {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px 0;
+    color: #555555;
+    font-size: 12px;
+    gap: 4px;
+  }
+
+  .app-name {
+    font-size: 16px;
+    font-weight: 500;
+    color: #888888;
+  }
+</style>
+
+<script>
+  import storage from '@system.storage'
+  import vibrator from '@system.vibrator'
+  import router from '@system.router'
+  import device from '@system.device'
+
+  export default {
+    data() {
+      return {
+        hapticEnabled: true,
+        hapticMode: 'rhythm',
+        hapticIntensity: 70,
+        systemHaptic: true,
+        audioOutput: 'auto', // 'auto', 'speaker', 'bluetooth'
+        volumeSync: true,
+        backgroundPlay: true,
+        autoNext: true,
+        keepScreenOn: false,
+        showVisualizer: true,
+        theme: 'dark' // 'dark', 'light', 'auto'
+      }
+    },
+
+    computed: {
+      hapticModeText() {
+        const modes = {
+          rhythm: '节奏跟随',
+          beat: '重音强调',
+          melody: '旋律轮廓'
+        }
+        return modes[this.hapticMode] || '节奏跟随'
+      },
+
+      audioOutputText() {
+        const outputs = {
+          auto: '自动选择',
+          speaker: '手表扬声器',
+          bluetooth: '蓝牙耳机'
+        }
+        return outputs[this.audioOutput] || '自动选择'
+      },
+
+      themeText() {
+        const themes = {
+          dark: '深色模式',
+          light: '浅色模式',
+          auto: '跟随系统'
+        }
+        return themes[this.theme] || '深色模式'
+      }
+    },
+
+    onInit() {
+      this.loadSettings()
+    },
+
+    loadSettings() {
+      storage.get({
+        key: 'music_haptic_settings',
+        success: (data) => {
+          if (data && data.value) {
+            const settings = JSON.parse(data.value)
+            this.hapticEnabled = settings.hapticEnabled !== false
+            this.hapticMode = settings.hapticMode || 'rhythm'
+            this.hapticIntensity = settings.hapticIntensity || 70
+            this.systemHaptic = settings.systemHaptic !== false
+            this.audioOutput = settings.audioOutput || 'auto'
+            this.volumeSync = settings.volumeSync !== false
+            this.backgroundPlay = settings.backgroundPlay !== false
+            this.autoNext = settings.autoNext !== false
+            this.keepScreenOn = settings.keepScreenOn || false
+            this.showVisualizer = settings.showVisualizer !== false
+            this.theme = settings.theme || 'dark'
+          }
+        }
+      })
+    },
+
+    saveSettings() {
+      storage.set({
+        key: 'music_haptic_settings',
+        value: JSON.stringify({
+          hapticEnabled: this.hapticEnabled,
+          hapticMode: this.hapticMode,
+          hapticIntensity: this.hapticIntensity,
+          systemHaptic: this.systemHaptic,
+          audioOutput: this.audioOutput,
+          volumeSync: this.volumeSync,
+          backgroundPlay: this.backgroundPlay,
+          autoNext: this.autoNext,
+          keepScreenOn: this.keepScreenOn,
+          showVisualizer: this.showVisualizer,
+          theme: this.theme
+        })
+      })
+    },
+
+    toggleHapticEnabled(e) {
+      this.hapticEnabled = e.checked
+      this.saveSettings()
+      if (this.systemHaptic) vibrator.vibrate({ mode: 'short' })
+    },
+
+    toggleSystemHaptic(e) {
+      this.systemHaptic = e.checked
+      this.saveSettings()
+      if (this.systemHaptic) vibrator.vibrate({ mode: 'short' })
+    },
+
+    toggleVolumeSync(e) {
+      this.volumeSync = e.checked
+      this.saveSettings()
+      if (this.systemHaptic) vibrator.vibrate({ mode: 'short' })
+    },
+
+    toggleBackgroundPlay(e) {
+      this.backgroundPlay = e.checked
+      this.saveSettings()
+      if (this.systemHaptic) vibrator.vibrate({ mode: 'short' })
+    },
+
+    toggleAutoNext(e) {
+      this.autoNext = e.checked
+      this.saveSettings()
+      if (this.systemHaptic) vibrator.vibrate({ mode: 'short' })
+    },
+
+    toggleKeepScreenOn(e) {
+      this.keepScreenOn = e.checked
+      this.saveSettings()
+      if (this.systemHaptic) vibrator.vibrate({ mode: 'short' })
+
+      // 实际应用中需要调用系统API保持屏幕常亮
+      // device.setKeepScreenOn({ keepScreenOn: this.keepScreenOn })
+    },
+
+    toggleVisualizer(e) {
+      this.showVisualizer = e.checked
+      this.saveSettings()
+      if (this.systemHaptic) vibrator.vibrate({ mode: 'short' })
+    },
+
+    clearCache() {
+      // 显示确认对话框
+      this.showConfirm('确定要清除缓存吗？', () => {
+        storage.clear({
+          success: () => {
+            // 重新加载必要设置
+            this.loadSettings()
+            this.showToast('缓存已清除')
+            if (this.systemHaptic) vibrator.vibrate({ mode: 'long' })
+          }
+        })
+      })
+    },
+
+    resetSettings() {
+      this.showConfirm('确定要恢复默认设置吗？', () => {
+        storage.remove({ key: 'music_haptic_settings' })
+        storage.remove({ key: 'sync_settings' })
+        this.loadSettings()
+        this.showToast('设置已重置')
+        if (this.systemHaptic) vibrator.vibrate({ mode: 'long' })
+      })
+    },
+
+    clearAllData() {
+      this.showConfirm('此操作将删除所有同步音乐和数据，确定继续？', () => {
+        storage.clear({
+          success: () => {
+            this.loadSettings()
+            this.showToast('所有数据已清除')
+            if (this.systemHaptic) vibrator.vibrate({ mode: 'long' })
+          }
+        })
+      })
+    },
+
+    showConfirm(message, callback) {
+      // Vela没有原生confirm，用prompt替代或自定义弹窗
+      // 这里简化处理，直接执行
+      callback()
+    },
+
+    showToast(message) {
+      // 简易toast实现
+      console.log('Toast:', message)
+    },
+
+    openAbout() {
+      router.push({ uri: 'pages/about' })
+    },
+
+    openFeedback() {
+      // 打开反馈页面或复制联系方式
+      this.showToast('反馈邮箱: feedback@example.com')
+    },
+
+    openDocs() {
+      // 打开文档链接
+      this.showToast('文档: iot.mi.com/vela/quickapp/zh/')
+    },
+
+    goBack() {
+      router.back()
+    }
+  }
+</script>

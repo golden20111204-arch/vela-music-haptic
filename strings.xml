@@ -1,0 +1,68 @@
+<resources>
+    <string name="app_name">触觉音乐同步</string>
+    <string name="app_short_name">触觉音乐</string>
+
+    <!-- 蓝牙相关 -->
+    <string name="bluetooth_disabled">蓝牙已关闭</string>
+    <string name="bluetooth_enable_prompt">请开启蓝牙以连接手表</string>
+    <string name="permission_bluetooth_rationale">需要蓝牙权限来连接小米手表并同步音乐数据</string>
+    <string name="permission_location_rationale">需要位置权限来扫描蓝牙设备</string>
+
+    <!-- 连接状态 -->
+    <string name="status_connected">已连接</string>
+    <string name="status_connecting">连接中…</string>
+    <string name="status_disconnected">未连接</string>
+    <string name="status_scanning">正在搜索设备…</string>
+    <string name="no_devices_found">未发现设备</string>
+    <string name="connect_failed">连接失败，请重试</string>
+    <string name="disconnect_success">已断开连接</string>
+
+    <!-- 同步状态 -->
+    <string name="sync_ready">准备同步</string>
+    <string name="sync_in_progress">同步中…</string>
+    <string name="sync_completed">同步完成</string>
+    <string name="sync_failed">同步失败</string>
+    <string name="sync_cancelled">同步已取消</string>
+    <string name="sync_progress_format">%d%%</string>
+    <string name="tracks_synced_format">已同步 %d 首曲目</string>
+
+    <!-- 设置 -->
+    <string name="settings_haptic_enabled">启用触觉音乐</string>
+    <string name="settings_haptic_enabled_desc">播放音乐时通过马达震动呈现节奏</string>
+    <string name="settings_haptic_mode">默认触觉模式</string>
+    <string name="settings_haptic_intensity">默认振动强度</string>
+    <string name="settings_system_haptic">系统按键震动</string>
+    <string name="settings_audio_output">音频输出</string>
+    <string name="settings_volume_sync">音量同步</string>
+    <string name="settings_background_play">后台播放</string>
+    <string name="settings_auto_next">自动播放下一首</string>
+    <string name="settings_sync_playlist">同步播放列表</string>
+    <string name="settings_sync_haptic">同步触觉配置</string>
+    <string name="settings_auto_sync">自动同步</string>
+    <string name="settings_wifi_only">仅WiFi同步</string>
+
+    <!-- 关于 -->
+    <string name="about_version">版本 %s</string>
+    <string name="about_license">MIT License</string>
+    <string name="about_docs">开发文档</string>
+    <string name="about_feedback">意见反馈</string>
+
+    <!-- 错误提示 -->
+    <string name="error_bluetooth_off">蓝牙未开启</string>
+    <string name="error_permission_denied">权限被拒绝</string>
+    <string name="error_sync_failed">同步失败，请重试</string>
+    <string name="error_file_transfer">文件传输失败</string>
+    <string name="error_unknown">未知错误</string>
+
+    <!-- 操作 -->
+    <string name="action_scan">扫描</string>
+    <string name="action_stop_scan">停止扫描</string>
+    <string name="action_connect">连接</string>
+    <string name="action_disconnect">断开</string>
+    <string name="action_sync">同步</string>
+    <string name="action_cancel">取消</string>
+    <string name="action_retry">重试</string>
+    <string name="action_settings">设置</string>
+    <string name="action_music">选歌</string>
+    <string name="action_about">关于</string>
+</resources>
